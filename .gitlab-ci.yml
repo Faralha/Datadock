@@ -1,0 +1,29 @@
+# DataDock memakai component platform deploy MCI: test, build, deploy (prod manual di `main`), dan tombol ops.
+# Cara aplikasi berjalan ada di mci.yml; detail di DEPLOYMENT.md.
+include:
+  - component: $CI_SERVER_FQDN/devops/ci-templates/app@1
+    inputs:
+      stack: other
+      dockerfile: control-plane/Dockerfile
+      context: control-plane
+      # Test terhadap engine asli dengan versi yang sama dengan server; tool dump dipasang oleh ci-test.sh
+      test_image: oven/bun:1.3.14-slim
+      test_command: sh control-plane/scripts/ci-test.sh
+      test_services:
+        - {name: "postgres:18.3", alias: postgres}
+        - {name: "mariadb:12.2.2-noble", alias: mariadb}
+        - {name: "mongo:8.0", alias: mongo}
+
+# Service hanya hidup selama job di jaringan job itu; password unik per job, bukan rahasia
+mci:test:
+  variables:
+    POSTGRES_PASSWORD: pg-root-$CI_JOB_ID
+    MARIADB_ROOT_PASSWORD: mariadb-root-$CI_JOB_ID
+    MONGO_INITDB_ROOT_USERNAME: root
+    MONGO_INITDB_ROOT_PASSWORD: mongo-root-$CI_JOB_ID
+    PG_ROOT_URL: postgres://postgres:pg-root-$CI_JOB_ID@postgres:5432/postgres
+    MARIADB_ROOT_URL: mysql://root:mariadb-root-$CI_JOB_ID@mariadb:3306
+    MONGO_ROOT_URL: mongodb://root:mongo-root-$CI_JOB_ID@mongo:27017/?authSource=admin
+    PG_ADMIN_URL: postgres://dbaas_admin:pg-admin-$CI_JOB_ID@postgres:5432/postgres
+    MARIADB_ADMIN_URL: mysql://dbaas_admin:mariadb-admin-$CI_JOB_ID@mariadb:3306
+    MONGO_ADMIN_URL: mongodb://dbaas_admin:mongo-admin-$CI_JOB_ID@mongo:27017/?authSource=admin

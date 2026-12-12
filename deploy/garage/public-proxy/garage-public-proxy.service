@@ -1,0 +1,20 @@
+# Proxy host publik Garage (files.example.com): request bertanda tangan → API S3 :3020, GET/HEAD anonim → bucket publik
+# lewat endpoint website :3022. Dipasang oleh deploy/garage/install.sh; config di /etc/garage/public-proxy.conf.
+[Unit]
+Description=Garage public proxy (nginx, 127.0.0.1:3024)
+After=docker.service garage.service
+Requires=docker.service
+
+[Service]
+ExecStartPre=-/usr/bin/docker rm -f garage-public-proxy
+ExecStart=/usr/bin/docker run --rm --name garage-public-proxy --network host --read-only \
+  --tmpfs /var/cache/nginx --tmpfs /run --log-driver journald \
+  -v /etc/garage/public-proxy.conf:/etc/nginx/conf.d/default.conf:ro \
+  @NGINX_IMAGE@
+ExecStop=/usr/bin/docker stop -t 10 garage-public-proxy
+ExecReload=/usr/bin/docker exec garage-public-proxy nginx -s reload
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

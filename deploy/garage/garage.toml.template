@@ -1,0 +1,32 @@
+# Garage single node untuk DataDock. install.sh mengisi placeholder rpc_secret, admin_token, metrics_token dan alamat
+# admin API, lalu menyimpan hasilnya di /etc/garage/garage.toml (root:garage 0640). Jangan commit file hasilnya.
+metadata_dir = "/var/lib/garage/meta"
+data_dir = "/var/lib/garage/data"
+# sqlite: yang diuji di spike (v2.1 → v2.5). Snapshot metadata otomatis untuk pemulihan bila sqlite rusak.
+db_engine = "sqlite"
+metadata_auto_snapshot_interval = "6h"
+replication_factor = 1
+
+# RPC antar-node: satu node, cukup loopback
+rpc_bind_addr = "127.0.0.1:3021"
+rpc_public_addr = "127.0.0.1:3021"
+rpc_secret = "@RPC_SECRET@"
+
+[s3_api]
+# Region harus cocok dengan region presigner klien (umumnya us-east-1; default Garage "garage")
+s3_region = "us-east-1"
+# Semua interface: aplikasi tenant (container, lewat IP server) dan cloudflared (host publik presigned)
+api_bind_addr = "0.0.0.0:3020"
+
+[s3_web]
+# Bucket publik (website access dinyalakan DataDock per bucket): read-only tanpa tanda tangan. Hanya loopback; publik
+# lewat proxy deploy/garage/public-proxy (127.0.0.1:3024) yang menerjemahkan /<bucket>/<key> ke Host <bucket>.web.garage
+bind_addr = "127.0.0.1:3022"
+root_domain = ".web.garage"
+index = "index.html"
+
+[admin]
+# Gateway docker0 = host.docker.internal di container prod_datadock; tidak terbuka ke LAN
+api_bind_addr = "@ADMIN_BIND@:3023"
+admin_token = "@ADMIN_TOKEN@"
+metrics_token = "@METRICS_TOKEN@"

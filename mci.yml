@@ -1,0 +1,26 @@
+# DataDock di platform deploy MCI (mci-deploy >= 0.4.0). Konfigurasi rahasia ada di CI/CD variable APP_ENV_FILE
+# (File, Protected, scope prod); lihat deploy/app.env.example dan DEPLOYMENT.md.
+port: 3000
+# 503 bila salah satu engine di ENGINES tidak terjangkau: versi baru tidak menerima trafik sampai semua engine up
+health: /health
+
+routes:
+  - host: db                 # https://db.example.com
+
+resources: {memory: 1g, cpus: 1}
+
+# /data: metadata SQLite (users, project, credential terenkripsi); /backups: file backup per database/bucket
+volumes: [/data, /backups]
+
+# DNS server memberi gitlab.example.com = 127.0.0.1; DataDock memanggil GitLab (OAuth, sinkron anggota, CI/CD variable)
+dns: [1.1.1.1, 1.0.0.1]
+
+env:
+  PUBLIC_URL: ${MCI_PUBLIC_URL}
+  # Di belakang Cloudflare tunnel + gateway MCI: IP klien dari X-Forwarded-For, cookie hanya lewat HTTPS
+  TRUST_PROXY: "true"
+  COOKIE_SECURE: "true"
+  SQLITE_PATH: /data/datadock.sqlite
+  BACKUP_DIR: /backups
+  # Bucket publik: proxy deploy/garage/public-proxy di belakang files.example.com 
+  PUBLIC_S3_WEB_URL: https://files.example.com

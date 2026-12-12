@@ -1,0 +1,28 @@
+# Garage S3 untuk DataDock (engine s3). Dipasang oleh deploy/garage/install.sh ke /etc/systemd/system/garage.service.
+[Unit]
+Description=Garage S3 (DataDock object storage)
+Documentation=https://garagehq.deuxfleurs.fr/documentation/
+# Admin API bind ke gateway docker0 (172.17.0.1), alamat yang baru ada setelah Docker jalan
+After=network-online.target docker.service
+Wants=network-online.target docker.service
+
+[Service]
+User=garage
+Group=garage
+ExecStart=/usr/local/bin/garage -c /etc/garage/garage.toml server
+Restart=always
+RestartSec=5
+LimitNOFILE=65536
+Environment=RUST_LOG=garage=info
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+ReadWritePaths=/var/lib/garage
+
+[Install]
+WantedBy=multi-user.target
